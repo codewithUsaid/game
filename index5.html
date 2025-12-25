@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>English Adventure Quest</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+    
+    @keyframes pulse-glow {
+      0%, 100% { box-shadow: 0 0 20px rgba(236, 72, 153, 0.5); }
+      50% { box-shadow: 0 0 40px rgba(236, 72, 153, 0.8); }
+    }
+    
+    @keyframes slide-in {
+      from { transform: translateX(-100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    
+    @keyframes bounce-in {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    
+    @keyframes star-burst {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      50% { transform: scale(1.5) rotate(180deg); opacity: 1; }
+      100% { transform: scale(1) rotate(360deg); opacity: 1; }
+    }
+    
+    .float-anim {
+      animation: float 3s ease-in-out infinite;
+    }
+    
+    .pulse-glow {
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    
+    .slide-in {
+      animation: slide-in 0.5s ease-out;
+    }
+    
+    .bounce-in {
+      animation: bounce-in 0.5s ease;
+    }
+    
+    .shake {
+      animation: shake 0.4s ease;
+    }
+    
+    .star-burst {
+      animation: star-burst 0.6s ease;
+    }
+    
+    .option-btn {
+      transition: all 0.3s ease;
+    }
+    
+    .option-btn:hover {
+      transform: translateY(-3px) scale(1.05);
+    }
+    
+    .correct {
+      animation: bounce-in 0.5s ease;
+    }
+    
+    .wrong {
+      animation: shake 0.4s ease;
+    }
+    
+    .progress-bar {
+      transition: width 0.5s ease;
+    }
+    
+    .game-card {
+      transition: all 0.3s ease;
+    }
+    
+    .game-card:hover {
+      transform: translateY(-5px);
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto"></div>
+  <script>
+    const defaultConfig = {
+      background_color: "#7c3aed",
+      surface_color: "#ffffff",
+      text_color: "#1f2937",
+      primary_action_color: "#ec4899",
+      secondary_action_color: "#f59e0b",
+      font_family: "Comic Sans MS",
+      font_size: 18,
+      game_title: "🌟 English Adventure Quest",
+      level_1_title: "🍎 Level 1: Word Match",
+      level_2_title: "📝 Level 2: Sentence Builder",
+      level_3_title: "🎯 Level 3: Story Challenge",
+      complete_message: "🏆 Congratulations! You're an English Champion!",
+      start_button: "Start Adventure"
+    };
+
+    let config = { ...defaultConfig };
+    let allScores = [];
+    let isLoading = false;
+    
+    // Game state
+    let gameState = 'menu'; // menu, playing, level-complete, game-complete
+    let currentLevel = 1;
+    let currentQuestion = 0;
+    let score = 0;
+    let playerName = '';
+    let totalQuestions = 0;
+    
+    // Level 1: Word Matching
+    const level1Questions = [
+      {
+        question: "Match the word to its meaning:",
+        word: "🐕 Dog",
+        options: ["Animal", "Food", "Color", "Number"],
+        correct: 0
+      },
+      {
+        question: "What is this?",
+        word: "🍕 Pizza",
+        options: ["Drink", "Food", "Toy", "Book"],
+        correct: 1
+      },
+      {
+        question: "Choose the correct category:",
+        word: "🔴 Red",
+        options: ["Shape", "Color", "Size", "Sound"],
+        correct: 1
+      },
+      {
+        question: "What type of thing is this?",
+        word: "⚽ Ball",
+        options: ["Weather", "Toy", "Animal", "Plant"],
+        correct: 1
+      },
+      {
+        question: "Match the word:",
+        word: "🌧️ Rain",
+        options: ["Sport", "Weather", "Food", "Tool"],
+        correct: 1
+      },
+      {
+        question: "What is this?",
+        word: "📚 Book",
+        options: ["Object", "Animal", "Color", "Food"],
+        correct: 0
+      },
+      {
+        question: "Choose the category:",
+        word: "😊 Happy",
+        options: ["Feeling", "Color", "Number", "Place"],
+        correct: 0
+      },
+      {
+        question: "What type is this?",
+        word: "🏠 House",
+        options: ["Building", "Food", "Animal", "Toy"],
+        correct: 0
+      }
+    ];
+    
+    // Level 2: Sentence Building
+    const level2Questions = [
+      {
+        question: "Complete the sentence: 'I ___ to school'",
+        options: ["go", "goes", "going", "went"],
+        correct: 0
+      },
+      {
+        question: "Choose the right word: 'She ___ a book'",
+        options: ["reading", "reads", "read", "to read"],
+        correct: 1
+      },
+      {
+        question: "Fill in: 'They ___ playing outside'",
+        options: ["is", "am", "are", "be"],
+        correct: 2
+      },
+      {
+        question: "Complete: 'The cat ___ on the mat'",
+        options: ["sit", "sits", "sitting", "to sit"],
+        correct: 1
+      },
+      {
+        question: "Choose: 'I ___ happy today'",
+        options: ["is", "am", "are", "be"],
+        correct: 1
+      },
+      {
+        question: "Fill in: 'We ___ to the park yesterday'",
+        options: ["go", "goes", "went", "going"],
+        correct: 2
+      },
+      {
+        question: "Complete: 'He ___ his homework'",
+        options: ["do", "does", "doing", "done"],
+        correct: 1
+      },
+      {
+        question: "Choose: 'Birds ___ in the sky'",
+        options: ["fly", "flies", "flying", "flew"],
+        correct: 0
+      },
+      {
+        question: "Fill in: 'She ___ a beautiful song'",
+        options: ["sing", "sings", "singing", "sang"],
+        correct: 1
+      },
+      {
+        question: "Complete: 'My friends ___ nice'",
+        options: ["is", "am", "are", "be"],
+        correct: 2
+      }
+    ];
+    
+    // Level 3: Story Challenges
+    const level3Questions = [
+      {
+        question: "Read: 'Tom saw a big dog. The dog was ___.' What fits best?",
+        options: ["friendly", "table", "blue", "number"],
+        correct: 0
+      },
+      {
+        question: "Story: 'Sara loves ___. She reads every day.' Complete it:",
+        options: ["swimming", "books", "sleeping", "running"],
+        correct: 1
+      },
+      {
+        question: "'The sun was shining. It was a ___ day.'",
+        options: ["rainy", "cold", "beautiful", "dark"],
+        correct: 2
+      },
+      {
+        question: "'Mom made dinner. It smelled ___.'",
+        options: ["loud", "green", "delicious", "fast"],
+        correct: 2
+      },
+      {
+        question: "'The children played in the ___.'",
+        options: ["book", "park", "food", "song"],
+        correct: 1
+      },
+      {
+        question: "'At night, we can see the ___ in the sky.'",
+        options: ["stars", "flowers", "cars", "chairs"],
+        correct: 0
+      },
+      {
+        question: "'The baby was tired and started to ___.'",
+        options: ["dance", "cry", "read", "cook"],
+        correct: 1
+      },
+      {
+        question: "'In winter, it is very ___.'",
+        options: ["hot", "cold", "loud", "sweet"],
+        correct: 1
+      },
+      {
+        question: "'She opened the door and ___ inside.'",
+        options: ["jumped", "walked", "flew", "swam"],
+        correct: 1
+      },
+      {
+        question: "'The flower was red and very ___.'",
+        options: ["pretty", "angry", "fast", "loud"],
+        correct: 0
+      },
+      {
+        question: "'He was hungry, so he ate an ___.'",
+        options: ["chair", "apple", "idea", "hour"],
+        correct: 1
+      },
+      {
+        question: "'The story had a ___ ending.'",
+        options: ["happy", "circle", "purple", "window"],
+        correct: 0
+      }
+    ];
+    
+    function getCurrentQuestions() {
+      switch(currentLevel) {
+        case 1: return level1Questions;
+        case 2: return level2Questions;
+        case 3: return level3Questions;
+        default: return [];
+      }
+    }
+    
+    function handleStartGame() {
+      const nameInput = document.getElementById('player-name');
+      const name = nameInput.value.trim();
+      
+      if (name === '') {
+        nameInput.style.animation = 'shake 0.4s ease';
+        setTimeout(() => {
+          nameInput.style.animation = '';
+        }, 400);
+        return;
+      }
+      
+      playerName = name;
+      currentLevel = 1;
+      currentQuestion = 0;
+      score = 0;
+      gameState = 'playing';
+      renderGame();
+    }
+    
+    function handleAnswer(selectedIndex) {
+      const questions = getCurrentQuestions();
+      const question = questions[currentQuestion];
+      const optionBtns = document.querySelectorAll('.option-btn');
+      
+      if (selectedIndex === question.correct) {
+        score += 10;
+        optionBtns[selectedIndex].classList.add('correct');
+        optionBtns[selectedIndex].style.backgroundColor = config.primary_action_color || defaultConfig.primary_action_color;
+        optionBtns[selectedIndex].style.color = config.surface_color || defaultConfig.surface_color;
+        
+        setTimeout(() => {
+          currentQuestion++;
+          if (currentQuestion >= questions.length) {
+            gameState = 'level-complete';
+          }
+          renderGame();
+        }, 800);
+      } else {
+        optionBtns[selectedIndex].classList.add('wrong');
+        optionBtns[selectedIndex].style.backgroundColor = '#ef4444';
+        optionBtns[selectedIndex].style.color = '#ffffff';
+        
+        setTimeout(() => {
+          optionBtns[selectedIndex].classList.remove('wrong');
+          optionBtns[selectedIndex].style.backgroundColor = config.surface_color || defaultConfig.surface_color;
+          optionBtns[selectedIndex].style.color = config.text_color || defaultConfig.text_color;
+        }, 400);
+      }
+    }
+    
+    function handleNextLevel() {
+      if (currentLevel < 3) {
+        currentLevel++;
+        currentQuestion = 0;
+        gameState = 'playing';
+        renderGame();
+      } else {
+        gameState = 'game-complete';
+        saveScore();
+      }
+    }
+    
+    async function saveScore() {
+      if (allScores.length >= 999) {
+        showLimitWarning();
+        return;
+      }
+      
+      isLoading = true;
+      renderGame();
+      
+      const result = await window.dataSdk.create({
+        player_name: playerName,
+        current_level: currentLevel,
+        total_score: score,
+        completed_at: new Date().toISOString()
+      });
+      
+      isLoading = false;
+      
+      if (result.isError) {
+        console.error('Failed to save score');
+      }
+      
+      renderGame();
+    }
+    
+    function showLimitWarning() {
+      const warningDiv = document.createElement('div');
+      warningDiv.className = 'fixed top-4 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-lg shadow-lg z-50';
+      warningDiv.style.backgroundColor = '#ef4444';
+      warningDiv.style.color = '#ffffff';
+      warningDiv.textContent = 'Maximum limit of 999 scores reached. Cannot save more scores.';
+      document.body.appendChild(warningDiv);
+      
+      setTimeout(() => {
+        warningDiv.remove();
+      }, 3000);
+    }
+    
+    function handleBackToMenu() {
+      gameState = 'menu';
+      currentLevel = 1;
+      currentQuestion = 0;
+      score = 0;
+      playerName = '';
+      renderGame();
+    }
+    
+    function renderMenu() {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+      
+      return `
+        <div class="min-h-full w-full flex flex-col items-center justify-center p-6">
+          <div class="text-center max-w-2xl w-full">
+            <div class="float-anim text-6xl mb-6">🌟✨🎮</div>
+            <h1 class="font-bold mb-4" style="font-size: ${baseSize * 2.5}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};">
+              ${config.game_title || defaultConfig.game_title}
+            </h1>
+            <p class="mb-8" style="font-size: ${baseSize * 1.2}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack}; opacity: 0.9;">
+              Complete 3 exciting levels and become an English master!
+            </p>
+            
+            <div class="mb-8">
+              <input
+                type="text"
+                id="player-name"
+                placeholder="Enter your name"
+                maxlength="20"
+                class="w-full px-6 py-4 rounded-2xl text-center font-bold shadow-lg"
+                style="font-size: ${baseSize * 1.1}px; background-color: ${config.surface_color || defaultConfig.surface_color}; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack}; border: 3px solid ${config.primary_action_color || defaultConfig.primary_action_color};"
+              />
+            </div>
+            
+            <button
+              onclick="handleStartGame()"
+              class="pulse-glow px-10 py-5 rounded-full font-bold shadow-xl transition-all hover:scale-105"
+              style="font-size: ${baseSize * 1.3}px; background-color: ${config.primary_action_color || defaultConfig.primary_action_color}; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};"
+            >
+              ${config.start_button || defaultConfig.start_button}
+            </button>
+            
+            <div class="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              ${[1, 2, 3].map(level => `
+                <div class="game-card p-6 rounded-2xl shadow-lg" style="background-color: ${config.surface_color || defaultConfig.surface_color};">
+                  <div class="text-4xl mb-2">${level === 1 ? '🍎' : level === 2 ? '📝' : '🎯'}</div>
+                  <h3 class="font-bold" style="font-size: ${baseSize * 1.1}px; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack};">
+                    Level ${level}
+                  </h3>
+                  <p style="font-size: ${baseSize * 0.9}px; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack}; opacity: 0.7;">
+                    ${level === 1 ? 'Word Match' : level === 2 ? 'Sentences' : 'Stories'}
+                  </p>
+                </div>
+              `).join('')}
+            </div>
+            
+            ${allScores.length > 0 ? `
+              <div class="mt-8 p-6 rounded-2xl" style="background-color: ${config.surface_color || defaultConfig.surface_color};">
+                <h3 class="font-bold mb-4" style="font-size: ${baseSize * 1.2}px; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack};">
+                  🏆 High Scores
+                </h3>
+                <div class="space-y-2">
+                  ${allScores.slice(0, 5).map((s, i) => `
+                    <div class="flex justify-between items-center" style="font-size: ${baseSize}px; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack};">
+                      <span>${i + 1}. ${s.player_name}</span>
+                      <span class="font-bold">${s.total_score} pts</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderPlaying() {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+      const questions = getCurrentQuestions();
+      const question = questions[currentQuestion];
+      const progress = ((currentQuestion) / questions.length) * 100;
+      
+      return `
+        <div class="min-h-full w-full flex flex-col p-6">
+          <div class="max-w-4xl w-full mx-auto">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-6">
+              <div>
+                <h2 class="font-bold" style="font-size: ${baseSize * 1.5}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};">
+                  ${currentLevel === 1 ? config.level_1_title || defaultConfig.level_1_title : currentLevel === 2 ? config.level_2_title || defaultConfig.level_2_title : config.level_3_title || defaultConfig.level_3_title}
+                </h2>
+                <p style="font-size: ${baseSize}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack}; opacity: 0.8;">
+                  Question ${currentQuestion + 1} of ${questions.length}
+                </p>
+              </div>
+              <div class="text-right">
+                <div class="text-3xl mb-1">⭐</div>
+                <div class="font-bold" style="font-size: ${baseSize * 1.2}px; color: ${config.secondary_action_color || defaultConfig.secondary_action_color}; font-family: ${customFont}, ${baseFontStack};">
+                  ${score}
+                </div>
+              </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="mb-8 rounded-full h-4 shadow-inner" style="background-color: ${config.surface_color || defaultConfig.surface_color}; opacity: 0.3;">
+              <div class="progress-bar h-full rounded-full" style="width: ${progress}%; background-color: ${config.primary_action_color || defaultConfig.primary_action_color};"></div>
+            </div>
+            
+            <!-- Question Card -->
+            <div class="slide-in mb-8 p-8 rounded-3xl shadow-2xl" style="background-color: ${config.surface_color || defaultConfig.surface_color};">
+              <p class="mb-4" style="font-size: ${baseSize * 1.1}px; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack};">
+                ${question.question}
+              </p>
+              ${question.word ? `
+                <div class="text-center py-6 mb-4 rounded-2xl" style="font-size: ${baseSize * 2}px; background-color: ${config.background_color || defaultConfig.background_color}; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};">
+                  ${question.word}
+                </div>
+              ` : ''}
+              
+              <!-- Options -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                ${question.options.map((option, index) => `
+                  <button
+                    onclick="handleAnswer(${index})"
+                    class="option-btn px-6 py-4 rounded-2xl font-bold shadow-lg"
+                    style="font-size: ${baseSize * 1.1}px; background-color: ${config.surface_color || defaultConfig.surface_color}; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack}; border: 3px solid ${config.background_color || defaultConfig.background_color};"
+                  >
+                    ${option}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderLevelComplete() {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+      
+      return `
+        <div class="min-h-full w-full flex flex-col items-center justify-center p-6">
+          <div class="text-center max-w-2xl">
+            <div class="star-burst text-8xl mb-6">${currentLevel === 3 ? '🏆' : '⭐'}</div>
+            <h2 class="font-bold mb-4" style="font-size: ${baseSize * 2}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};">
+              Level ${currentLevel} Complete!
+            </h2>
+            <p class="mb-8" style="font-size: ${baseSize * 1.5}px; color: ${config.secondary_action_color || defaultConfig.secondary_action_color}; font-family: ${customFont}, ${baseFontStack};">
+              Score: ${score} points
+            </p>
+            
+            <button
+              onclick="handleNextLevel()"
+              class="pulse-glow px-10 py-5 rounded-full font-bold shadow-xl transition-all hover:scale-105"
+              style="font-size: ${baseSize * 1.2}px; background-color: ${config.primary_action_color || defaultConfig.primary_action_color}; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};"
+            >
+              ${currentLevel < 3 ? 'Next Level →' : 'Complete Game'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderGameComplete() {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseSize = config.font_size || defaultConfig.font_size;
+      const baseFontStack = 'Arial, sans-serif';
+      
+      return `
+        <div class="min-h-full w-full flex flex-col items-center justify-center p-6">
+          <div class="text-center max-w-2xl">
+            ${isLoading ? `
+              <div class="text-6xl mb-6">⏳</div>
+              <p style="font-size: ${baseSize * 1.2}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};">
+                Saving your score...
+              </p>
+            ` : `
+              <div class="float-anim text-8xl mb-6">🏆✨🎉</div>
+              <h2 class="font-bold mb-4" style="font-size: ${baseSize * 2}px; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};">
+                ${config.complete_message || defaultConfig.complete_message}
+              </h2>
+              <div class="mb-4 p-6 rounded-2xl" style="background-color: ${config.surface_color || defaultConfig.surface_color};">
+                <p style="font-size: ${baseSize * 1.1}px; color: ${config.text_color || defaultConfig.text_color}; font-family: ${customFont}, ${baseFontStack};">
+                  ${playerName}
+                </p>
+                <p class="font-bold" style="font-size: ${baseSize * 2}px; color: ${config.primary_action_color || defaultConfig.primary_action_color}; font-family: ${customFont}, ${baseFontStack};">
+                  ${score} points
+                </p>
+              </div>
+              
+              <button
+                onclick="handleBackToMenu()"
+                class="px-10 py-5 rounded-full font-bold shadow-xl transition-all hover:scale-105"
+                style="font-size: ${baseSize * 1.2}px; background-color: ${config.primary_action_color || defaultConfig.primary_action_color}; color: ${config.surface_color || defaultConfig.surface_color}; font-family: ${customFont}, ${baseFontStack};"
+              >
+                Play Again
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+    
+    function renderGame() {
+      const app = document.getElementById('app');
+      app.style.background = `linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, ${adjustColor(config.background_color || defaultConfig.background_color, -20)} 100%)`;
+      
+      let content = '';
+      switch(gameState) {
+        case 'menu':
+          content = renderMenu();
+          break;
+        case 'playing':
+          content = renderPlaying();
+          break;
+        case 'level-complete':
+          content = renderLevelComplete();
+          break;
+        case 'game-complete':
+          content = renderGameComplete();
+          break;
+      }
+      
+      app.innerHTML = content;
+    }
+    
+    function adjustColor(color, percent) {
+      const num = parseInt(color.replace("#",""), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = (num >> 16) + amt;
+      const G = (num >> 8 & 0x00FF) + amt;
+      const B = (num & 0x0000FF) + amt;
+      return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 +
+        (G<255?G<1?0:G:255)*0x100 + (B<255?B<1?0:B:255))
+        .toString(16).slice(1);
+    }
+    
+    // Data SDK Handler
+    const dataHandler = {
+      onDataChanged(data) {
+        allScores = data.sort((a, b) => b.total_score - a.total_score);
+        if (gameState === 'menu' || gameState === 'game-complete') {
+          renderGame();
+        }
+      }
+    };
+    
+    // Element SDK
+    async function onConfigChange(newConfig) {
+      Object.assign(config, newConfig);
+      renderGame();
+    }
+    
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.surface_color || defaultConfig.surface_color,
+              set: (value) => {
+                config.surface_color = value;
+                window.elementSdk.setConfig({ surface_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_action_color || defaultConfig.primary_action_color,
+              set: (value) => {
+                config.primary_action_color = value;
+                window.elementSdk.setConfig({ primary_action_color: value });
+              }
+            },
+            {
+              get: () => config.secondary_action_color || defaultConfig.secondary_action_color,
+              set: (value) => {
+                config.secondary_action_color = value;
+                window.elementSdk.setConfig({ secondary_action_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          ["level_1_title", config.level_1_title || defaultConfig.level_1_title],
+          ["level_2_title", config.level_2_title || defaultConfig.level_2_title],
+          ["level_3_title", config.level_3_title || defaultConfig.level_3_title],
+          ["complete_message", config.complete_message || defaultConfig.complete_message],
+          ["start_button", config.start_button || defaultConfig.start_button]
+        ])
+      });
+    }
+    
+    // Initialize Data SDK
+    async function initializeApp() {
+      if (window.dataSdk) {
+        const result = await window.dataSdk.init(dataHandler);
+        if (result.isError) {
+          console.error('Failed to initialize data SDK');
+        }
+      }
+      renderGame();
+    }
+    
+    initializeApp();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9b38e9e970b7e191',t:'MTc2NjY3MTc0MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
